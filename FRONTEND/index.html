@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Exoplanet AI • NASA Space Apps 2026</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <style>
+    body {
+      background: #080014;
+      color: #e8d8ff;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      padding: 1rem;
+      text-align: center;
+      background: #12001f;
+      border-bottom: 1px solid #9d4edd;
+    }
+
+    h1 {
+      color: #d000ff;
+      margin-bottom: 0.3rem;
+    }
+
+    main {
+      padding: 2rem;
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 2rem;
+    }
+
+    .card {
+      background: #12001f;
+      padding: 1.5rem;
+      border-radius: 15px;
+      border: 1px solid #9d4edd;
+    }
+
+    .alert {
+      padding: 1rem;
+      border-radius: 10px;
+      margin-bottom: 1rem;
+      font-weight: bold;
+    }
+
+    .low { background: #003322; color: #00ffaa; }
+    .medium { background: #332900; color: #ffcc00; }
+    .high { background: #33000a; color: #ff2d55; }
+
+    button {
+      padding: 1rem 2rem;
+      background: linear-gradient(90deg,#9d4edd,#d000ff);
+      border: none;
+      color: white;
+      font-size: 1rem;
+      border-radius: 30px;
+      cursor: pointer;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>🚀 Exoplanet AI</h1>
+  <p>Visualizing Near-Earth Object Risks</p>
+</header>
+
+<main>
+  <button onclick="loadAsteroids()">Analyze Near-Earth Objects</button>
+
+  <div class="grid" style="margin-top:2rem;">
+    <div class="card">
+      <h2>📊 Risk Visualization</h2>
+      <canvas id="riskChart"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>⚠️ Alerts</h2>
+      <div id="alerts"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const API_URL = "http://localhost:5000/api/asteroids";
+
+function getRisk(distanceKm) {
+  if (distanceKm < 750000) return { level: "High", class: "high" };
+  if (distanceKm < 2000000) return { level: "Moderate", class: "medium" };
+  return { level: "Low", class: "low" };
+}
+
+async function loadAsteroids() {
+  const res = await fetch(API_URL);
+  const data = await res.json();
+
+  const labels = [];
+  const distances = [];
+  const alertsDiv = document.getElementById("alerts");
+  alertsDiv.innerHTML = "";
+
+  data.near_earth_objects.slice(0,5).forEach(obj => {
+    const approach = obj.close_approach_data[0];
+    const distance = parseFloat(approach.miss_distance.kilometers);
+    const risk = getRisk(distance);
+
+    labels.push(obj.name);
+    distances.push(distance / 1000000); // million km
+
+    const alert = document.createElement("div");
+    alert.className = `alert ${risk.class}`;
+    alert.innerHTML = `
+      ${obj.name}<br>
+      Distance: ${distance.toLocaleString()} km<br>
+      Risk Level: ${risk.level}
+    `;
+    alertsDiv.appendChild(alert);
+  });
+
+  drawChart(labels, distances);
+}
+
+function drawChart(labels, data) {
+  const ctx = document.getElementById("riskChart").getContext("2d");
+
+  if (window.chart) window.chart.destroy();
+
+  window.chart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: labels,
+      datasets: [{
+        label: "Miss Distance (million km)",
+        data: data
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { labels: { color: "#e8d8ff" } }
+      },
+      scales: {
+        x: { ticks: { color: "#e8d8ff" } },
+        y: { ticks: { color: "#e8d8ff" } }
+      }
+    }
+  });
+}
+</script>
+
+</body>
+</html>
